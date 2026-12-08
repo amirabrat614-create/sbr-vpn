@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090e12">
+<title>SBR VPN</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ --bg:#090e12;--panel:#131d23;--panel2:#19262d;
+ --line:#263940;--mint:#50e4d0;--muted:#91a5aa;
+ --white:#f3f8f8;
+}
+body{
+ margin:0;background:var(--bg);color:var(--white);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+button{font:inherit;cursor:pointer}
+.app{
+ max-width:480px;min-height:100dvh;margin:auto;
+ padding:25px 20px 115px;
+ background:
+ radial-gradient(ellipse at 50% 30%,#153238 0%,transparent 55%),
+ var(--bg);
+}
+header{display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:30px;font-weight:900;letter-spacing:4px;color:var(--mint)}
+.subbrand{font-size:11px;color:var(--muted);letter-spacing:2px;margin-top:3px}
+.version{border:1px solid var(--line);border-radius:20px;padding:8px 12px;color:var(--mint);font-size:11px}
+.page{display:none}
+.page.active{display:block}
+.heading{font-size:24px;font-weight:800;margin:32px 0 5px}
+.description{font-size:13px;color:var(--muted);line-height:1.5}
+.statusline{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:30px;color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#69797d}
+.dot.active{background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.orb{
+ width:205px;height:205px;margin:27px auto 20px;
+ border:1px solid #347e79;border-radius:50%;
+ display:grid;place-items:center;
+ background:radial-gradient(circle,#1b3c40,#102126 68%);
+ box-shadow:0 0 45px #45dbc51a,inset 0 0 35px #45dbc510;
+ transition:.25s;
+}
+.orb.connected{border:2px solid var(--mint);box-shadow:0 0 45px #50e4d044}
+.orb svg{width:82px;height:92px;fill:none;stroke:var(--mint);stroke-width:2.7}
+.status{text-align:center;font-size:23px;font-weight:800}
+.statushint{text-align:center;color:var(--muted);font-size:13px;margin-top:7px}
+.connect{
+ display:block;width:100%;margin:27px 0 22px;padding:17px;
+ border:0;border-radius:16px;background:var(--mint);
+ color:#062321;font-weight:850;font-size:16px;
+ box-shadow:0 8px 25px #50e4d01c;
+}
+.connect:active{transform:scale(.99)}
+.card{
+ background:linear-gradient(145deg,#17252b,#10191e);
+ border:1px solid var(--line);border-radius:19px;
+ padding:18px;margin:13px 0;
+}
+.cardtitle{font-weight:750;font-size:15px}
+.muted{color:var(--muted);font-size:12px}
+.serverrow{display:flex;align-items:center;gap:12px;margin-top:16px}
+.flag{
+ width:42px;height:42px;border-radius:13px;
+ background:#22363a;display:grid;place-items:center;font-size:21px;
+}
+.serverinfo{flex:1}
+.arrow{color:var(--mint);font-size:20px}
+.sectiontitle{font-size:22px;font-weight:850;margin:30px 0 7px}
+.server{
+ width:100%;display:flex;align-items:center;gap:13px;
+ background:var(--panel);border:1px solid var(--line);
+ color:var(--white);border-radius:17px;padding:16px;
+ margin:11px 0;text-align:left;
+}
+.server.selected{border-color:var(--mint);background:#193238}
+.server .info{flex:1}
+.check{color:var(--mint);font-size:20px}
+.setting{
+ display:flex;align-items:center;justify-content:space-between;
+ padding:17px 0;border-bottom:1px solid var(--line);
+}
+nav{
+ position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+ width:min(100%,480px);display:flex;gap:7px;
+ background:#0e171cF2;border-top:1px solid var(--line);
+ padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+ backdrop-filter:blur(16px);
+}
+nav button{
+ flex:1;border:0;border-radius:14px;background:transparent;
+ color:var(--muted);padding:11px 3px;font-size:11px;
+}
+nav button.active{background:#1b3438;color:var(--mint)}
+nav span{display:block;font-size:21px;margin-bottom:5px}
+.notice{font-size:12px;color:var(--muted);line-height:1.55}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div>
+  <div class="brand">SBR</div>
+  <div class="subbrand">SECURE BRIDGE NETWORK</div>
+ </div>
+ <div class="version">VERSION 0.2</div>
+</header>
+
+<section class="page active" id="home">
+ <div class="statusline">
+  <span class="dot" id="dot"></span>
+  <span id="topStatus">СОЕДИНЕНИЕ НЕ АКТИВНО</span>
+ </div>
+
+ <div class="orb" id="orb">
+  <svg viewBox="0 0 48 54">
+   <path d="M24 3 43 10v15c0 12-8 20-19 26C13 45 5 37 5 25V10Z"/>
+   <path d="m16 27 6 6 11-13"/>
+  </svg>
+ </div>
+
+ <div class="status" id="status">Защита выключена</div>
+ <div class="statushint" id="hint">Готовы к демонстрации интерфейса</div>
+
+ <button class="connect" id="connect" onclick="toggleConnection()">
+  ПОДКЛЮЧИТЬ · ДЕМО
+ </button>
+
+ <div class="card" onclick="showPage('servers')" style="cursor:pointer">
+  <div class="muted">ВЫБРАННЫЙ СЕРВЕР</div>
+  <div class="serverrow">
+   <div class="flag" id="flag">⚡</div>
+   <div class="serverinfo">
+    <div class="cardtitle" id="selectedName">Автоматический выбор</div>
+    <div class="muted" id="selectedLocation">Оптимальный сервер · демо</div>
+   </div>
+   <div class="arrow">›</div>
+  </div>
+ </div>
+
+ <div class="card">
+  <div class="row">
+   <div class="cardtitle">SBR Premium</div>
+   <div class="version">СКОРО</div>
+  </div>
+  <p class="notice">В будущем здесь появятся тарифы, аккаунт и информация о подписке.</p>
+ </div>
+
+ <p class="notice" style="text-align:center;margin-top:22px">
+  SBR 0.2 · Демонстрационный интерфейс. Настоящее VPN-подключение пока не настроено.
+ </p>
+</section>
+
+<section class="page" id="servers">
+ <div class="sectiontitle">Выбор сервера</div>
+ <div class="description">Выбери желаемую локацию.</div>
+
+ <button class="server selected" onclick="choose('Авто','Автоматический выбор','⚡',this)">
+  <div class="flag">⚡</div>
+  <div class="info"><b>Авто</b><div class="muted">Автоматический выбор</div></div>
+  <span class="check">✓</span>
+ </button>
+
+ <button class="server" onclick="choose('Германия','Frankfurt · DE','🇩🇪',this)">
+  <div class="flag">🇩🇪</div>
+  <div class="info"><b>Германия</b><div class="muted">Frankfurt · DE</div></div>
+  <span class="check"></span>
+ </button>
+
+ <button class="server" onclick="choose('Нидерланды','Amsterdam · NL','🇳🇱',this)">
+  <div class="flag">🇳🇱</div>
+  <div class="info"><b>Нидерланды</b><div class="muted">Amsterdam · NL</div></div>
+  <span class="check"></span>
+ </button>
+
+ <button class="server" onclick="choose('Франция','Paris · FR','🇫🇷',this)">
+  <div class="flag">🇫🇷</div>
+  <div class="info"><b>Франция</b><div class="muted">Paris · FR</div></div>
+  <span class="check"></span>
+ </button>
+ <p class="notice">Это демонстрационные варианты. Реальные серверы пока не подключены.</p>
+</section>
+
+<section class="page" id="settings">
+ <div class="sectiontitle">Настройки</div>
+ <div class="description">Управление приложением SBR.</div>
+ <div class="card">
+  <div class="setting"><b>Версия приложения</b><span class="muted">0.2</span></div>
+  <div class="setting"><b>Протокол</b><span class="muted">WireGuard · планируется</span></div>
+  <div class="setting"><b>Аккаунт</b><span class="muted">Скоро</span></div>
+  <div class="setting"><b>Подписка</b><span class="muted">Скоро</span></div>
+ </div>
+ <div class="card">
+  <b>О проекте</b>
+  <p class="notice">SBR — Secure Bridge Network. Независимый проект, который мы постепенно разрабатываем.</p>
+ </div>
+ <p class="notice">Важно: демонстрационная версия не шифрует трафик и не меняет IP-адрес.</p>
+</section>
+
+<nav>
+ <button class="active" id="nav-home" onclick="showPage('home')"><span>◉</span>Главная</button>
+ <button id="nav-servers" onclick="showPage('servers')"><span>▤</span>Серверы</button>
+ <button id="nav-settings" onclick="showPage('settings')"><span>⚙</span>Настройки</button>
+</nav>
+</div>
+
+<script>
+let connected=false;
+let selected='Авто';
+
+function showPage(name){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(name).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ document.getElementById('nav-'+name).classList.add('active');
+}
+
+function toggleConnection(){
+ connected=!connected;
+ document.getElementById('orb').classList.toggle('connected',connected);
+ document.getElementById('dot').classList.toggle('active',connected);
+ document.getElementById('status').textContent=connected?'Демо включено':'Защита выключена';
+ document.getElementById('topStatus').textContent=connected?'ДЕМО · СОСТОЯНИЕ ВКЛЮЧЕНО':'СОЕДИНЕНИЕ НЕ АКТИВНО';
+ document.getElementById('hint').textContent=connected?'Это только визуальная демонстрация':'Готовы к демонстрации интерфейса';
+ document.getElementById('connect').textContent=connected?'ОТКЛЮЧИТЬ · ДЕМО':'ПОДКЛЮЧИТЬ · ДЕМО';
+}
+
+function choose(name,location,flag,button){
+ selected=name;
+ document.querySelectorAll('.server').forEach(s=>{
+  s.classList.remove('selected');
+  s.querySelector('.check').textContent='';
+ });
+ button.classList.add('selected');
+ button.querySelector('.check').textContent='✓';
+ document.getElementById('selectedName').textContent=name==='Авто'?'Автоматический выбор':name;
+ document.getElementById('selectedLocation').textContent=location+' · демо';
+ document.getElementById('flag').textContent=flag;
+ showPage('home');
+}
+</script>
+</body>
+</html>
